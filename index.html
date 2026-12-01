@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="theme-color" content="#263a31">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202722">
+<title>Rock Tumbler Tracker</title>
+<style>
+:root{--bg:#151b18;--panel:#202923;--panel2:#29352d;--line:#3b493f;--text:#f2f0e8;--muted:#aeb9ad;--accent:#c79b59;--green:#83b59a;--red:#d58a78}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;background:linear-gradient(135deg,#26342b,#1b231e);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:3}
+.wrap{max-width:900px;margin:auto}h1{font-size:24px;margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px 16px;background:#1a211c;position:sticky;top:81px;z-index:2;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap}button,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 13px;border-radius:10px;font:inherit;cursor:pointer}
+button.primary{background:var(--accent);color:#1d211c;border-color:var(--accent);font-weight:700}
+button.active{border-color:var(--accent);color:var(--accent)}button.danger{color:#f0a08d}
+main{max-width:900px;margin:auto;padding:18px 16px 60px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.stat,.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat strong{display:block;font-size:25px}.stat span,.muted,small{color:var(--muted)}
+h2{font-size:18px;margin:22px 0 10px}h3{font-size:16px;margin:0 0 5px}
+.cards{display:grid;gap:10px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.tag{font-size:11px;border:1px solid var(--line);padding:3px 8px;border-radius:20px;color:var(--green);white-space:nowrap}
+.count{font-size:23px;font-weight:750;color:var(--accent);margin:8px 0 0;font-variant-numeric:tabular-nums}
+.progress{height:7px;background:#111713;border-radius:9px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:var(--green)}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions button{font-size:13px;padding:7px 10px}
+form{display:grid;gap:11px}label{display:grid;gap:5px;color:var(--muted);font-size:13px}input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:9px;background:#151d18;color:var(--text);font:inherit}textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hidden{display:none!important}.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dayname{text-align:center;color:var(--muted);font-size:12px;padding:5px 0}.day{min-height:74px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px;font-size:12px}.day.dim{opacity:.35}.day.today{border-color:var(--accent)}.event{display:block;color:#fff;border-radius:4px;padding:2px 3px;margin-top:3px;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.day{cursor:pointer}.day.selected{outline:2px solid var(--accent);outline-offset:1px}.machine-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:520px){.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:21px}.row{grid-template-columns:1fr}.day{min-height:65px;padding:3px}.count{font-size:20px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>🪨 Rock Tumbler Tracker</h1><p>Your personal tumbling workshop</p></div></header>
+<nav class="wrap">
+<button class="active" data-tab="dashboard">Dashboard</button><button data-tab="machines">Machines</button><button data-tab="calendar">Calendar</button><button data-tab="add">＋ Add tumble</button>
+</nav>
+<main>
+<section id="dashboard">
+<div class="stats"><div class="stat"><strong id="machineCount">0</strong><span>Machines</span></div><div class="stat"><strong id="activeCount">0</strong><span>Active barrels</span></div><div class="stat"><strong id="dueCount">0</strong><span>Due today / overdue</span></div></div>
+<div class="actions" style="margin-bottom:12px"><button onclick="backupData()">Export backup</button><button onclick="document.getElementById('restoreFile').click()">Restore backup</button><input id="restoreFile" type="file" accept="application/json" class="hidden"></div>
+<h2>Active tumbles</h2><div id="activeList" class="cards"></div>
+<h2>Recently completed</h2><div id="doneList" class="cards"></div>
+</section>
+<section id="machines" class="hidden">
+<div class="card"><h3>Add a machine</h3><form id="machineForm">
+<label>Machine name<input name="name" placeholder="e.g. Rotary #1" required maxlength="40"></label>
+<label>Machine type<select name="type"><option>Rotary</option><option>Vibratory</option></select></label>
+<label>Number of barrel/bowl positions<input name="capacity" type="number" min="1" max="20" value="1" required></label>
+<label>Individual barrel/bowl names<input name="barrels" placeholder="e.g. Main Barrel, Small Barrel" required></label>
+<label>Calendar color<input name="color" type="color" value="#4f8a68"></label>
+<small>Enter one name per position, separated by commas.</small>
+<button class="primary">Save machine</button></form></div>
+<h2>Your machines</h2><div id="machineList" class="cards"></div>
+</section>
+<section id="calendar" class="hidden">
+<div class="calendar-head"><button id="prevMonth">‹</button><h2 id="monthTitle" style="margin:0"></h2><button id="nextMonth">›</button></div>
+<div id="calendarGrid" class="cal"></div><p class="muted">Tap a date to see which machines and barrels are due. Colors identify each machine.</p><div id="selectedDay" class="card" style="margin-top:12px"><h3>Select a day</h3><small>Choose a calendar date to see its due tumbles.</small></div>
+</section>
+<section id="add" class="hidden">
+<div class="card"><h2 style="margin-top:0">Start a tumble</h2><form id="tumbleForm">
+<label>Machine<select name="machineId" id="machineSelect" required></select></label>
+<label>Barrel / bowl<select name="barrel" id="barrelSelect" required></select></label>
+<label>Rock type / batch name<input name="rocks" placeholder="e.g. Lake Superior agate" required maxlength="60"></label>
+<label>Process type<select name="process" id="processSelect"><option>Rotary</option><option>Vibratory</option></select></label>
+<label>Stage schedule <small>One stage per line: Stage name | grit/compound | duration in days. You can edit these defaults for each batch.</small>
+<textarea name="schedule" id="scheduleInput" required></textarea></label>
+<div class="row"><label>Start date<input name="start" type="date" required></label><label>Start time<input name="startTime" type="time" value="08:00" required></label></div>
+<label>Notes<textarea name="notes" placeholder="Water level, load details, observations..."></textarea></label>
+<button class="primary">Save tumble</button></form></div>
+</section>
+</main><footer>Data is saved locally in this browser on this device.</footer>
+<script>
+const KEY='rock-tumbler-tracker-v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'{"machines":[],"tumbles":[]}');
+let month=new Date(); month.setDate(1); let selectedDate=dateKey(new Date());
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function machineName(id){return data.machines.find(m=>m.id===id)?.name||'Unknown machine'}
+window.setMachineColor=(id,color)=>{let m=data.machines.find(x=>x.id===id);if(m){m.color=color;save()}};
+function endAt(t){return new Date(new Date(t.start+'T'+(t.startTime||'00:00')).getTime()+Number(t.duration)*86400000)}
+function remaining(t){return endAt(t)-Date.now()}
+function fmt(ms){if(ms<=0)return 'Due now';let s=Math.floor(ms/1000),d=Math.floor(s/86400);s%=86400;let h=Math.floor(s/3600);s%=3600;let m=Math.floor(s/60);return `${d}d ${h}h ${m}m`}
+function dateKey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='add')fillMachineSelect()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function tumbleCard(t){let rem=remaining(t),end=endAt(t),pct=Math.max(0,Math.min(100,(1-rem/(Number(t.duration)*86400000))*100));return `<div class="card"><div class="card-head"><div><h3>${esc(t.barrel)} · ${esc(t.rocks)}</h3><small>${esc(machineName(t.machineId))} · ${esc(t.process)} · ${esc(t.stage)}${t.stages?` · Stage ${(t.stageIndex||0)+1}/${t.stages.length}`:''}</small></div><span class="tag">${esc(t.status||'Running')}</span></div><div class="count">${t.status==='Paused'?'Paused':fmt(rem)}</div><small>Expected finish: ${end.toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small><div class="progress"><i style="width:${pct}%"></i></div>${t.grit?`<small>Grit: ${esc(t.grit)}</small><br>`:''}${t.notes?`<small>${esc(t.notes)}</small>`:''}<div class="actions"><button onclick="advance('${t.id}')">Next stage</button><button onclick="togglePause('${t.id}')">${t.status==='Paused'?'Resume':'Pause'}</button><button onclick="complete('${t.id}')">Complete</button><button class="danger" onclick="removeTumble('${t.id}')">Delete</button></div></div>`}
+window.backupData=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='rock-tumbler-backup.json';a.click();URL.revokeObjectURL(url)};
+$('restoreFile').onchange=async e=>{let file=e.target.files[0];if(!file)return;try{let imported=JSON.parse(await file.text());if(!Array.isArray(imported.machines)||!Array.isArray(imported.tumbles))throw Error();if(confirm('Replace the current local data with this backup?')){data=imported;save()}}catch{alert('That backup file could not be read.')}e.target.value=''};
+function render(){
+$('machineCount').textContent=data.machines.length;
+const active=data.tumbles.filter(t=>!['Completed'].includes(t.status));
+$('activeCount').textContent=active.length;
+$('dueCount').textContent=active.filter(t=>remaining(t)<=0).length;
+$('activeList').innerHTML=active.length?active.map(tumbleCard).join(''):'<div class="empty">No active tumbles yet. Add a machine, then start your first tumble.</div>';
+const done=data.tumbles.filter(t=>t.status==='Completed').slice(-4).reverse();
+$('doneList').innerHTML=done.length?done.map(t=>`<div class="card"><h3>${esc(t.barrel)} · ${esc(t.rocks)}</h3><small>${esc(machineName(t.machineId))} · ${esc(t.stage)} · Completed</small></div>`).join(''):'<div class="empty">Completed batches will appear here.</div>';
+$('machineList').innerHTML=data.machines.length?data.machines.map(m=>`<div class="card"><div class="card-head"><div><h3><span class="machine-dot" style="background:${esc(m.color||'#4f8a68')}"></span>${esc(m.name)}</h3><small>${esc(m.type)} · ${m.capacity} position(s) · ${(m.barrels||[]).map(esc).join(', ')||'Default barrel names'}</small><label style="margin-top:9px">Calendar color<input aria-label="Calendar color for ${esc(m.name)}" type="color" value="${esc(m.color||'#4f8a68')}" onchange="setMachineColor('${m.id}',this.value)"></label></div><button class="danger" onclick="deleteMachine('${m.id}')">Delete</button></div></div>`).join(''):'<div class="empty">No machines added yet.</div>';
+fillMachineSelect();renderCalendar();
+}
+function fillMachineSelect(){
+ let sel=$('machineSelect'); if(!sel)return;
+ const previous=sel.value;
+ sel.innerHTML=data.machines.map(m=>`<option value="${m.id}">${esc(m.name)} (${esc(m.type)})</option>`).join('');
+ if(!data.machines.length) sel.innerHTML='<option value="">Add a machine first</option>';
+ if(data.machines.some(m=>m.id===previous)) sel.value=previous;
+ fillBarrelSelect();
+}
+function fillBarrelSelect(){
+ const machine=data.machines.find(m=>m.id===$('machineSelect').value);
+ const sel=$('barrelSelect'); if(!sel)return;
+ if(!machine){sel.innerHTML='<option value="">Select a machine first</option>';return;}
+ const names=(Array.isArray(machine.barrels)&&machine.barrels.length)
+   ? machine.barrels
+   : Array.from({length:Number(machine.capacity)||1},(_,i)=>'Barrel '+String.fromCharCode(65+i));
+ const busy=new Set(data.tumbles.filter(t=>t.machineId===machine.id&&!['Completed'].includes(t.status)).map(t=>t.barrel));
+ const available=names.filter(name=>!busy.has(name));
+ sel.innerHTML=available.map(name=>`<option value="${esc(name)}">${esc(name)}</option>`).join('');
+ if(!available.length) sel.innerHTML='<option value="">All barrels on this machine have active tumbles</option>';
+}
+$('machineSelect').addEventListener('change',fillBarrelSelect);
+const scheduleDefaults={
+ Rotary:'Stage 1 – Coarse | 60/90 silicon carbide | 7\nStage 2 – Medium | 120/220 silicon carbide | 7\nStage 3 – Fine | 500 silicon carbide | 7\nStage 4 – Polish | Aluminum oxide | 7',
+ Vibratory:'Stage 1 – Pre-polish | 500 silicon carbide | 2\nStage 2 – Polish | Aluminum oxide | 2\nStage 3 – Burnish | Burnishing compound | 0.08'
+};
+$('processSelect').onchange=()=>{$('scheduleInput').value=scheduleDefaults[$('processSelect').value]}; 
+$('scheduleInput').value=scheduleDefaults.Rotary;
+function parseSchedule(raw){return raw.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{let parts=line.split('|').map(x=>x.trim());return {stage:parts[0]||'Untitled stage',grit:parts[1]||'',duration:Math.max(.01,Number(parts[2])||1)}})}
+$('machineForm').onsubmit=e=>{e.preventDefault();let f=new FormData(e.target);let names=f.get('barrels').split(',').map(x=>x.trim()).filter(Boolean);if(names.length!==Number(f.get('capacity'))){alert('Please enter exactly '+f.get('capacity')+' barrel/bowl names, separated by commas.');return}data.machines.push({id:crypto.randomUUID(),name:f.get('name'),type:f.get('type'),capacity:f.get('capacity'),barrels:names,color:f.get('color')||'#4f8a68'});e.target.reset();save()};
+$('tumbleForm').onsubmit=e=>{e.preventDefault();if(!data.machines.length){alert('Please add a machine first.');showTab('machines');return}let f=new FormData(e.target);let chosenMachine=data.machines.find(m=>m.id===f.get('machineId'));if(!chosenMachine){alert('Please select a machine.');return}if(data.tumbles.some(t=>t.machineId===chosenMachine.id&&t.barrel===f.get('barrel')&&t.status!=='Completed')){alert('That barrel already has an active tumble. Choose another available barrel.');fillBarrelSelect();return}let stages=parseSchedule(f.get('schedule'));if(!stages.length){alert('Add at least one stage to the schedule.');return}let first=stages[0];data.tumbles.push({id:crypto.randomUUID(),machineId:f.get('machineId'),barrel:f.get('barrel'),rocks:f.get('rocks'),process:f.get('process'),stages:stages,stageIndex:0,stage:first.stage,grit:first.grit,duration:first.duration,start:f.get('start'),startTime:f.get('startTime'),notes:f.get('notes'),status:'Running'});e.target.reset();$('processSelect').value='Rotary';$('scheduleInput').value=scheduleDefaults.Rotary;e.target.elements.start.value=dateKey(new Date());e.target.elements.startTime.value='08:00';save();showTab('dashboard')};
+window.advance=id=>{let t=data.tumbles.find(x=>x.id===id);if(!t.stages){alert('This is an older record. Complete or continue it manually, or create a new tumble to use a custom schedule.');return}if(t.stageIndex>=t.stages.length-1){if(confirm('This is the final scheduled stage. Mark this tumble completed?'))t.status='Completed';save();return}t.stageIndex++;let next=t.stages[t.stageIndex];t.stage=next.stage;t.grit=next.grit;t.duration=next.duration;let now=new Date();t.start=dateKey(now);t.startTime=now.toTimeString().slice(0,5);t.status='Running';save()};
+window.togglePause=id=>{let t=data.tumbles.find(x=>x.id===id);if(t.status==='Paused'){t.status='Running';t.start=dateKey(new Date());t.startTime=new Date().toTimeString().slice(0,5)}else t.status='Paused';save()};
+window.complete=id=>{let t=data.tumbles.find(x=>x.id===id);t.status='Completed';save()};
+window.removeTumble=id=>{if(confirm('Delete this tumble record?')){data.tumbles=data.tumbles.filter(t=>t.id!==id);save()}};
+window.deleteMachine=id=>{if(data.tumbles.some(t=>t.machineId===id)){alert('Move or delete this machine’s tumble records first.');return}if(confirm('Delete this machine?')){data.machines=data.machines.filter(m=>m.id!==id);save()}};
+function renderCalendar(){
+ let y=month.getFullYear(),m=month.getMonth();
+ $('monthTitle').textContent=month.toLocaleDateString([], {month:'long',year:'numeric'});
+ let first=new Date(y,m,1),offset=first.getDay(),days=new Date(y,m+1,0).getDate(),prevDays=new Date(y,m,0).getDate();
+ let html=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="dayname">${x}</div>`).join('');
+ let today=dateKey(new Date());
+ for(let i=0;i<42;i++){
+  let n=i-offset+1,d,dim=false;
+  if(n<1){d=new Date(y,m-1,prevDays+n);dim=true}
+  else if(n>days){d=new Date(y,m+1,n-days);dim=true}
+  else d=new Date(y,m,n);
+  let key=dateKey(d),events=data.tumbles.filter(t=>t.status!=='Completed'&&dateKey(endAt(t))===key);
+  html+=`<div class="day ${dim?'dim':''} ${key===today?'today':''} ${key===selectedDate?'selected':''}" role="button" tabindex="0" onclick="selectCalendarDay('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCalendarDay('${key}')}"><b>${d.getDate()}</b>${events.map(t=>{let machine=data.machines.find(x=>x.id===t.machineId);return `<span class="event" style="background:${esc(machine?.color||'#4f8a68')}" title="${esc(machineName(t.machineId))} · ${esc(t.barrel)}">${esc(machineName(t.machineId))}: ${esc(t.barrel)}</span>`}).join('')}</div>`;
+ }
+ $('calendarGrid').innerHTML=html;
+ renderSelectedDay();
+}
+window.selectCalendarDay=key=>{selectedDate=key;renderCalendar()};
+function renderSelectedDay(){
+ const d=new Date(selectedDate+'T12:00:00');
+ const due=data.tumbles.filter(t=>t.status!=='Completed'&&dateKey(endAt(t))===selectedDate);
+ $('selectedDay').innerHTML=`<h3>${d.toLocaleDateString([], {weekday:'long',month:'long',day:'numeric',year:'numeric'})}</h3>`+
+ (due.length?`<div class="cards" style="margin-top:10px">${due.map(t=>{let machine=data.machines.find(m=>m.id===t.machineId);return `<div style="border-left:5px solid ${esc(machine?.color||'#4f8a68')};padding:8px 10px;background:var(--panel2);border-radius:7px"><b>${esc(machineName(t.machineId))}</b><br>${esc(t.barrel)} · ${esc(t.rocks)}<br><small>${esc(t.stage)} · ${esc(t.process)} · ${t.status==='Paused'?'Paused':'Due'}</small></div>`}).join('')}</div>`:'<p class="muted" style="margin-bottom:0">No active tumbles are scheduled to finish on this day.</p>');
+}
+$('prevMonth').onclick=()=>{month.setMonth(month.getMonth()-1);renderCalendar()};$('nextMonth').onclick=()=>{month.setMonth(month.getMonth()+1);renderCalendar()};
+$('tumbleForm').elements.start.value=dateKey(new Date());
+render();setInterval(()=>{if(!$('dashboard').classList.contains('hidden'))render()},30000);
+</script>
+
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(err => {
+      console.warn('Offline app setup could not be completed:', err);
+    });
+  });
+}
+</script>
+
+</body></html>
