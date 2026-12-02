@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202722">
-<meta name="app-build" content="machine-grouped-home-2026-12-01">
+<meta name="app-build" content="machine-grouped-start-dots-2026-12-01">
 <title>Rock Tumbler Tracker</title>
 <style>
 :root{--bg:#151b18;--panel:#202923;--panel2:#29352d;--line:#3b493f;--text:#f2f0e8;--muted:#aeb9ad;--accent:#c79b59;--green:#83b59a;--red:#d58a78}
@@ -55,7 +55,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
 </section>
 <section id="calendar" class="hidden">
 <div class="calendar-head"><button id="prevMonth">‹</button><h2 id="monthTitle" style="margin:0"></h2><button id="nextMonth">›</button></div>
-<div id="calendarGrid" class="cal"></div><p class="muted">Tap a date to see which machines and barrels are due. Colors identify each machine.</p><div id="selectedDay" class="card" style="margin-top:12px"><h3>Select a day</h3><small>Choose a calendar date to see its due tumbles.</small></div>
+<div id="calendarGrid" class="cal"></div><p class="muted">Colored dots show tumbles due that day; faded dots show when tumbles were started. Each machine keeps its assigned color.</p><div id="selectedDay" class="card" style="margin-top:12px"><h3>Select a day</h3><small>Choose a calendar date to see its due tumbles.</small></div>
 </section>
 <section id="add" class="hidden">
 <div class="card"><h2 style="margin-top:0">Start a tumble</h2><form id="tumbleForm">
@@ -155,10 +155,14 @@ function renderCalendar(){
   else if(n>days){d=new Date(y,m+1,n-days);dim=true}
   else d=new Date(y,m,n);
   let key=dateKey(d),events=data.tumbles.filter(t=>t.status!=='Completed'&&dateKey(endAt(t))===key);
-  let machineIds=[...new Set(events.map(t=>t.machineId))];
-  let details=events.map(t=>machineName(t.machineId)+' · '+t.barrel).join('; ');
-  let dots=machineIds.map(id=>{let machine=data.machines.find(x=>x.id===id);return `<span class="day-dot" style="background:${esc(machine?.color||'#4f8a68')}" title="${esc(machineName(id))}"></span>`}).join('');
-  html+=`<div class="day ${dim?'dim':''} ${key===today?'today':''} ${key===selectedDate?'selected':''}" role="button" tabindex="0" aria-label="${esc(d.toLocaleDateString([], {month:'long',day:'numeric'}))}${events.length?' · '+events.length+' due':''}" onclick="selectCalendarDay('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCalendarDay('${key}')}"><b>${d.getDate()}</b>${events.length?`<div class="day-summary" title="${esc(details)}"><div class="day-dots">${dots}</div><span class="day-count">${events.length} due</span></div>`:''}</div>`;
+  let started=data.tumbles.filter(t=>t.start===key);
+  let dueMachineIds=[...new Set(events.map(t=>t.machineId))];
+  let startedMachineIds=[...new Set(started.map(t=>t.machineId))];
+  let details=events.map(t=>machineName(t.machineId)+' · '+t.barrel+' (due)').concat(started.map(t=>machineName(t.machineId)+' · '+t.barrel+' (started)')).join('; ');
+  let startedDots=startedMachineIds.map(id=>{let machine=data.machines.find(x=>x.id===id);return `<span class="day-dot started" style="background:${esc(machine?.color||'#4f8a68')}" title="${esc(machineName(id))} · Started"></span>`}).join('');
+  let dueDots=dueMachineIds.map(id=>{let machine=data.machines.find(x=>x.id===id);return `<span class="day-dot" style="background:${esc(machine?.color||'#4f8a68')}" title="${esc(machineName(id))} · Due"></span>`}).join('');
+  let hasMarkers=startedDots||dueDots;
+  html+=`<div class="day ${dim?'dim':''} ${key===today?'today':''} ${key===selectedDate?'selected':''}" role="button" tabindex="0" aria-label="${esc(d.toLocaleDateString([], {month:'long',day:'numeric'}))}${events.length?' · '+events.length+' due':''}${started.length?' · '+started.length+' started':''}" onclick="selectCalendarDay('${key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectCalendarDay('${key}')}"><b>${d.getDate()}</b>${hasMarkers?`<div class="day-summary" title="${esc(details)}"><div class="day-dots">${startedDots}${dueDots}</div>${events.length?`<span class="day-count">${events.length} due</span>`:''}</div>`:''}</div>`;
  }
  $('calendarGrid').innerHTML=html;
  renderSelectedDay();
