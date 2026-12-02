@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202722">
+<meta name="app-build" content="machine-grouped-home-2026-12-01">
 <title>Rock Tumbler Tracker</title>
 <style>
 :root{--bg:#151b18;--panel:#202923;--panel2:#29352d;--line:#3b493f;--text:#f2f0e8;--muted:#aeb9ad;--accent:#c79b59;--green:#83b59a;--red:#d58a78}
@@ -18,7 +19,7 @@ main{max-width:900px;margin:auto;padding:18px 16px 60px}.stats{display:grid;grid
 .stat,.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .stat strong{display:block;font-size:25px}.stat span,.muted,small{color:var(--muted)}
 h2{font-size:18px;margin:22px 0 10px}h3{font-size:16px;margin:0 0 5px}
-.cards{display:grid;gap:10px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.tag{font-size:11px;border:1px solid var(--line);padding:3px 8px;border-radius:20px;color:var(--green);white-space:nowrap}
+.cards{display:grid;gap:10px}.machine-group{display:grid;gap:9px;margin:0 0 18px}.machine-group-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:var(--panel2);border:1px solid var(--line);border-radius:10px}.machine-group-title{display:flex;align-items:center;gap:8px;font-weight:750;font-size:16px}.machine-group-meta{font-size:12px;color:var(--muted);white-space:nowrap}.machine-group .card{margin-left:10px}.card-head{display:flex;justify-content:space-between;gap:10px;align-items:start}.tag{font-size:11px;border:1px solid var(--line);padding:3px 8px;border-radius:20px;color:var(--green);white-space:nowrap}
 .count{font-size:23px;font-weight:750;color:var(--accent);margin:8px 0 0;font-variant-numeric:tabular-nums}
 .progress{height:7px;background:#111713;border-radius:9px;overflow:hidden;margin:10px 0}.progress i{display:block;height:100%;background:var(--green)}
 .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}.actions button{font-size:13px;padding:7px 10px}
@@ -92,7 +93,15 @@ $('machineCount').textContent=data.machines.length;
 const active=data.tumbles.filter(t=>!['Completed'].includes(t.status));
 $('activeCount').textContent=active.length;
 $('dueCount').textContent=active.filter(t=>remaining(t)<=0).length;
-$('activeList').innerHTML=active.length?active.map(tumbleCard).join(''):'<div class="empty">No active tumbles yet. Add a machine, then start your first tumble.</div>';
+if(active.length){
+ const grouped=data.machines.map(m=>({machine:m,tumbles:active.filter(t=>t.machineId===m.id)})).filter(g=>g.tumbles.length);
+ const unknown=active.filter(t=>!data.machines.some(m=>m.id===t.machineId));
+ let groupsHtml=grouped.map(g=>`<section class="machine-group"><div class="machine-group-head"><div class="machine-group-title"><span class="machine-dot" style="background:${esc(g.machine.color||'#4f8a68')}"></span>${esc(g.machine.name)}</div><span class="machine-group-meta">${g.tumbles.length} active ${g.tumbles.length===1?'barrel':'barrels'}</span></div>${g.tumbles.map(tumbleCard).join('')}</section>`).join('');
+ if(unknown.length)groupsHtml+=`<section class="machine-group"><div class="machine-group-head"><div class="machine-group-title">Other / unassigned</div><span class="machine-group-meta">${unknown.length} active ${unknown.length===1?'barrel':'barrels'}</span></div>${unknown.map(tumbleCard).join('')}</section>`;
+ $('activeList').innerHTML=groupsHtml;
+}else{
+ $('activeList').innerHTML='<div class="empty">No active tumbles yet. Add a machine, then start your first tumble.</div>';
+}
 const done=data.tumbles.filter(t=>t.status==='Completed').slice(-4).reverse();
 $('doneList').innerHTML=done.length?done.map(t=>`<div class="card"><h3>${esc(t.barrel)} · ${esc(t.rocks)}</h3><small>${esc(machineName(t.machineId))} · ${esc(t.stage)} · Completed</small></div>`).join(''):'<div class="empty">Completed batches will appear here.</div>';
 $('machineList').innerHTML=data.machines.length?data.machines.map(m=>`<div class="card"><div class="card-head"><div><h3><span class="machine-dot" style="background:${esc(m.color||'#4f8a68')}"></span>${esc(m.name)}</h3><small>${esc(m.type)} · ${m.capacity} position(s) · ${(m.barrels||[]).map(esc).join(', ')||'Default barrel names'}</small><label style="margin-top:9px">Calendar color<input aria-label="Calendar color for ${esc(m.name)}" type="color" value="${esc(m.color||'#4f8a68')}" onchange="setMachineColor('${m.id}',this.value)"></label></div><button class="danger" onclick="deleteMachine('${m.id}')">Delete</button></div></div>`).join(''):'<div class="empty">No machines added yet.</div>';
